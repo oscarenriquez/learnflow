@@ -150,6 +150,51 @@ h2 {
 .brand-mark span {
   color: #60a5fa;
 }
+.brand-mark img,
+.brand-icon-image {
+  display: block;
+  border-radius: 9px;
+}
+.brand-mark img {
+  width: 100%;
+  height: 100%;
+  border-radius: 17px;
+}
+.auth-language {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 1rem;
+}
+.language-toggle {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 0.15rem;
+  padding: 0.2rem;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+}
+.language-toggle button {
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #475569;
+  min-width: 2.3rem;
+  min-height: 2rem;
+  padding: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+.language-toggle button[aria-pressed="true"] {
+  background: #dce9ff;
+  color: #1445a2;
+}
+.language-toggle button:focus-visible,
+.step-row input:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
 .auth-brand h1 {
   font-size: clamp(2.8rem, 5vw, 5rem);
   max-width: 650px;
@@ -861,6 +906,11 @@ h2 {
   font-size: 0.82rem;
   letter-spacing: 0;
 }
+.lesson-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
 .lesson-content {
   max-width: 1350px;
   margin: auto;
@@ -942,6 +992,38 @@ h2 {
   margin: 0;
   color: #334155;
   font-size: 0.88rem;
+}
+.step-row {
+  align-items: flex-start;
+  cursor: pointer;
+}
+.step-row input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0.1rem 0 0;
+  accent-color: #2563eb;
+  flex: none;
+}
+.step-row .step-number {
+  min-width: 1.6rem;
+}
+.step-copy {
+  min-width: 0;
+}
+.step-copy strong {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.84rem;
+  color: #1e3a5f;
+}
+.step-copy p {
+  line-height: 1.5;
+}
+.step-done .step-copy strong {
+  color: #188352;
+}
+.lesson-card > .progress-track {
+  margin-bottom: 0.8rem;
 }
 .lesson-card > .muted {
   font-size: 0.87rem;
@@ -1163,6 +1245,21 @@ h2 {
   }
 }
 @media (max-width: 650px) {
+  .top-date {
+    display: none;
+  }
+  .topbar-right {
+    gap: 0.6rem;
+  }
+  .lesson-top > span {
+    max-width: 48%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .lesson-top-actions {
+    gap: 0.4rem;
+  }
   .auth-shell {
     grid-template-columns: 1fr;
   }

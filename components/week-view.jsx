@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Image from "next/image";
 import {
   ArrowLeft,
   BookOpen,
@@ -17,6 +18,13 @@ import {
   Target,
 } from "lucide-react";
 import { browserClient } from "../lib/supabase-browser";
+import {
+  LanguageToggle,
+  useLanguage,
+  dayName,
+  contentText,
+  stepKinds,
+} from "../lib/i18n";
 const isSafeUrl = (value) => {
   try {
     return ["https:", "http:"].includes(new URL(value).protocol);
@@ -30,31 +38,37 @@ export default function WeekView({
   initialProgress,
   trackingStatus,
   loadError,
+  initialLanguage,
 }) {
+  const { language, changeLanguage, t } = useLanguage(initialLanguage);
   const params = useSearchParams();
   const initialDay = Number(params.get("day"));
-  const [dayIndex, setDayIndex] = useState(
-    initialDay >= 1 && initialDay <= 7 ? initialDay - 1 : 0,
-  );
+  const selectedDay = initialDay >= 1 && initialDay <= 7 ? initialDay : 1;
+  const [dayIndex, setDayIndex] = useState(selectedDay - 1);
   const [progress, setProgress] = useState(initialProgress);
   const [notes, setNotes] = useState(
-    initialProgress.find((p) => p.day_number === (initialDay || 1))?.notes ||
-      "",
+    initialProgress.find((p) => p.day_number === selectedDay)?.notes || "",
   );
   const [score, setScore] = useState(
-    initialProgress.find((p) => p.day_number === (initialDay || 1))?.score ??
-      "",
+    initialProgress.find((p) => p.day_number === selectedDay)?.score ?? "",
+  );
+  const [completedSteps, setCompletedSteps] = useState(
+    initialProgress.find((p) => p.day_number === selectedDay)
+      ?.completed_steps || [],
   );
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const router = useRouter();
   const dayNumber = dayIndex + 1;
+  const day = week.days[dayIndex];
+  const steps = Array.isArray(day.steps) ? day.steps : [];
   const row = progress.find((p) => p.day_number === dayNumber);
   const unsaved =
     notes.trim() !== (row?.notes || "") ||
     String(score) !== String(row?.score ?? "") ||
-    Boolean(file);
+    Boolean(file) ||
+    completedSteps.join(",") !== (row?.completed_steps || []).join(",");
   useEffect(() => {
     if (!unsaved) return;
     const warnBeforeLeaving = (event) => {
@@ -66,23 +80,26 @@ export default function WeekView({
   }, [unsaved]);
   function selectDay(index) {
     if (busy || index === dayIndex) return;
-    if (
-      unsaved &&
-      !window.confirm(
-        "Discard unsaved notes, assessment, or selected evidence?",
-      )
-    )
-      return;
+    if (unsaved && !window.confirm(t.discard)) return;
     setDayIndex(index);
     const found = progress.find((p) => p.day_number === index + 1);
     setNotes(found?.notes || "");
     setScore(found?.score ?? "");
+    setCompletedSteps(found?.completed_steps || []);
     setFile(null);
     setMessage("");
     router.replace(`/week/${week.number}?day=${index + 1}`, { scroll: false });
   }
   async function save(status) {
     if (busy || loadError || trackingStatus !== "active") return;
+    if (
+      status === "completed" &&
+      (steps.length === 0 ||
+        steps.some((_, index) => !completedSteps.includes(index + 1)))
+    ) {
+      setMessage(t.finishSteps);
+      return;
+    }
     setBusy(true);
     setMessage("");
     const supabase = browserClient();
@@ -94,7 +111,7 @@ export default function WeekView({
           file.type,
         )
       ) {
-        setMessage("Evidence must be PDF, PNG, JPG, or TXT and at most 10 MB.");
+        setMessage(t.evidenceType);
         setBusy(false);
         return;
       }
@@ -103,13 +120,14 @@ export default function WeekView({
         .from("evidence")
         .upload(evidencePath, file, { upsert: false });
       if (uploadError) {
-        setMessage("Evidence upload failed. Please retry.");
+        setMessage(t.uploadFailed);
         setBusy(false);
         return;
       }
     }
     const payload = {
       user_id: userId,
+      curriculum_version: 2,
       week_number: week.number,
       day_number: dayNumber,
       completed: status === "completed",
@@ -117,18 +135,26 @@ export default function WeekView({
       score: score === "" ? null : Number(score),
       notes: notes.trim().slice(0, 5000),
       evidence_path: evidencePath,
+      completed_steps: completedSteps
+        .filter(
+          (index) =>
+            Number.isInteger(index) && index >= 1 && index <= steps.length,
+        )
+        .sort((a, b) => a - b),
       updated_at: new Date().toISOString(),
     };
     const { data, error } = await supabase
       .from("lesson_progress")
-      .upsert(payload, { onConflict: "user_id,week_number,day_number" })
+      .upsert(payload, {
+        onConflict: "user_id,curriculum_version,week_number,day_number",
+      })
       .select()
       .single();
     setBusy(false);
     if (error) {
       if (file && evidencePath)
         await supabase.storage.from("evidence").remove([evidencePath]);
-      setMessage("Could not save progress. Please retry.");
+      setMessage(t.saveFailed);
       return;
     }
     setProgress((previous) => [
@@ -138,18 +164,14 @@ export default function WeekView({
     if (file && row?.evidence_path && row.evidence_path !== evidencePath)
       await supabase.storage.from("evidence").remove([row.evidence_path]);
     setFile(null);
-    setMessage(
-      status === "completed"
-        ? "Session completed and saved."
-        : `Lesson ${status.replace("_", " ")} and notes saved.`,
-    );
+    setMessage(status === "completed" ? t.savedComplete : t.savedProgress);
     router.refresh();
   }
   async function openEvidence() {
     if (!row?.evidence_path) return;
     const opened = window.open("", "_blank");
     if (!opened) {
-      setMessage("Allow pop-ups to view saved evidence.");
+      setMessage(t.popupBlocked);
       return;
     }
     opened.opener = null;
@@ -158,7 +180,7 @@ export default function WeekView({
       .createSignedUrl(row.evidence_path, 60);
     if (error || !data?.signedUrl) {
       opened.close();
-      setMessage("Could not open evidence.");
+      setMessage(t.evidenceOpenFailed);
       return;
     }
     opened.location.replace(data.signedUrl);
@@ -168,26 +190,33 @@ export default function WeekView({
     <div className="lesson-shell">
       <aside className="lesson-side">
         <a href="/dashboard" className="side-brand">
-          <span className="brand-icon">N</span>
+          <Image
+            className="brand-icon-image"
+            src="/brand-mark.svg"
+            alt=""
+            width={34}
+            height={34}
+          />
           <span>
             NEURAFLOW <b>LEARN</b>
           </span>
         </a>
         <a className="back-link" href="/dashboard">
-          <ArrowLeft size={17} /> Back to dashboard
+          <ArrowLeft size={17} /> {t.backDashboard}
         </a>
         <p className="side-label">
-          WEEK {String(week.number).padStart(2, "0")} · 7 SESSIONS
+          {t.week.toUpperCase()} {String(week.number).padStart(2, "0")} ·{" "}
+          {t.weekSessions}
         </p>
-        <h2>{week.title}</h2>
+        <h2>{contentText(week, "title", language)}</h2>
         <div className="week-progress-label">
-          <span>Week progress</span>
+          <span>{t.weekProgress}</span>
           <strong>{done}/7</strong>
         </div>
         <div className="progress-track">
           <span style={{ width: `${(done / 7) * 100}%` }} />
         </div>
-        <nav className="day-nav" aria-label="Week sessions">
+        <nav className="day-nav" aria-label={t.weekSessions}>
           {week.days.map((day, index) => (
             <button
               key={day.day}
@@ -204,50 +233,61 @@ export default function WeekView({
                   String(index + 1).padStart(2, "0")
                 )}
               </span>
-              <span>{day.day}</span>
+              <span>
+                {language === "en"
+                  ? day.day_en || dayName(day.day, language)
+                  : day.day}
+              </span>
               <ChevronRight size={16} />
             </button>
           ))}
         </nav>
-        <div className="lesson-side-bottom">
-          3 hours reserved per session, including 20 minutes of breaks. Adjust
-          effort when needed.
-        </div>
+        <div className="lesson-side-bottom">{t.sideHelp}</div>
       </aside>
       <main className="lesson-main">
         <header className="lesson-top">
           <span>
-            LEARNING TRACK <ChevronRight size={14} /> WEEK{" "}
+            {t.learningTrack} <ChevronRight size={14} /> {t.week.toUpperCase()}{" "}
             {String(week.number).padStart(2, "0")} <ChevronRight size={14} />{" "}
-            {week.days[dayIndex].day.toUpperCase()}
+            {dayName(day.day, language).toUpperCase()}
           </span>
-          <a href="/dashboard">Overview</a>
+          <div className="lesson-top-actions">
+            <LanguageToggle language={language} onChange={changeLanguage} />
+            <a href="/dashboard">{t.overview}</a>
+          </div>
         </header>
         <div className="lesson-content">
           {loadError && (
             <div className="alert" role="alert">
-              Could not load progress. Please refresh.
+              {t.loadError}
             </div>
           )}
           {trackingStatus !== "active" && (
             <div className="alert" role="status">
-              Tracking is {trackingStatus}. Your notes and progress are safe.{" "}
-              <a href="/dashboard#schedule">Resume tracking</a> to continue.
+              {t.trackingIs}{" "}
+              {trackingStatus === "paused" ? t.statusPaused : t.statusStopped}.{" "}
+              {t.trackingSafe}{" "}
+              <a href="/dashboard#schedule">{t.resumeTracking}</a>{" "}
+              {t.resumeToContinue}
             </div>
           )}
           <div className="lesson-hero">
             <p className="eyebrow">
-              WEEK {String(week.number).padStart(2, "0")} ·{" "}
-              {week.days[dayIndex].day.toUpperCase()}
+              {t.week.toUpperCase()} {String(week.number).padStart(2, "0")} ·{" "}
+              {dayName(day.day, language).toUpperCase()}
             </p>
-            <h1>{week.title}</h1>
-            <p>{week.question}</p>
+            <h1>{contentText(week, "title", language)}</h1>
+            <p>
+              {language === "en"
+                ? week.study_en || week.question
+                : week.question}
+            </p>
             <div className="lesson-tags">
               <span>
-                <Clock3 size={16} /> 180 min including breaks
+                <Clock3 size={16} /> {t.minutesWithBreaks}
               </span>
               <span>
-                <Target size={16} /> {week.project}
+                <Target size={16} /> {contentText(week, "project", language)}
               </span>
             </div>
           </div>
@@ -259,18 +299,68 @@ export default function WeekView({
                     <BookOpen size={20} />
                   </span>
                   <div>
-                    <p className="eyebrow">TODAY’S WORK</p>
-                    <h2>{week.days[dayIndex].day} plan</h2>
+                    <p className="eyebrow">{t.todayWork}</p>
+                    <h2>
+                      {dayName(day.day, language)} {t.dailyPlan}
+                    </h2>
                   </div>
                 </div>
-                <div className="plan-text">
-                  {week.days[dayIndex].plan.split(" · ").map((part, i) => (
-                    <div className="plan-row" key={i}>
-                      <span>{String(i + 1).padStart(2, "0")}</span>
-                      <p>{part}</p>
-                    </div>
-                  ))}
+                <p className="muted">
+                  {completedSteps.length}/{steps.length} {t.stepProgress}.{" "}
+                  {t.workTip}
+                </p>
+                <div className="progress-track">
+                  <span
+                    style={{
+                      width: `${steps.length ? (completedSteps.length / steps.length) * 100 : 0}%`,
+                    }}
+                  />
                 </div>
+                <div className="plan-text">
+                  {steps.map((step, index) => (
+                    <label
+                      className={`plan-row step-row ${completedSteps.includes(index + 1) ? "step-done" : ""}`}
+                      key={index}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={completedSteps.includes(index + 1)}
+                        disabled={
+                          trackingStatus !== "active" || loadError || busy
+                        }
+                        onChange={(event) =>
+                          setCompletedSteps((previous) =>
+                            event.target.checked
+                              ? [...previous, index + 1].sort((a, b) => a - b)
+                              : previous.filter((item) => item !== index + 1),
+                          )
+                        }
+                      />
+                      <span className="step-number">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <div className="step-copy">
+                        <strong>
+                          {stepKinds[language][step.kind] || step.kind} ·{" "}
+                          {step.minutes} {t.stepMinutes}
+                        </strong>
+                        <p>
+                          {language === "en"
+                            ? step.instruction_en || step.instruction
+                            : step.instruction}
+                        </p>
+                      </div>
+                    </label>
+                  ))}
+                  {steps.length === 0 && (
+                    <p role="alert" className="alert">
+                      {t.curriculumMigration}
+                    </p>
+                  )}
+                </div>
+                {language === "en" && (
+                  <p className="muted">{t.sourceLanguage}</p>
+                )}
               </section>
               <section className="lesson-card">
                 <div className="card-heading">
@@ -278,59 +368,58 @@ export default function WeekView({
                     <Target size={20} />
                   </span>
                   <div>
-                    <p className="eyebrow">EVIDENCE</p>
-                    <h2>Show what you learned</h2>
+                    <p className="eyebrow">{t.evidence}</p>
+                    <h2>{t.showLearning}</h2>
                   </div>
                 </div>
                 <p className="muted">
-                  Lesson status:{" "}
+                  {t.lessonStatus}:{" "}
                   <strong>
-                    {row?.status?.replace("_", " ") || "Not started"}
+                    {row?.status === "completed"
+                      ? t.statusCompleted
+                      : row?.status === "paused"
+                        ? t.statusPaused
+                        : row?.status === "stopped"
+                          ? t.statusStopped
+                          : row?.status
+                            ? t.statusActive
+                            : t.notStarted}
                   </strong>
                 </p>
                 <p className="muted">
-                  Expected artifact:{" "}
-                  <strong>{week.days[dayIndex].evidence}</strong>
+                  {t.expectedArtifact}:{" "}
+                  <strong>{contentText(day, "evidence", language)}</strong>
                 </p>
                 <label className="form-label">
-                  Reflection and evidence notes
+                  {t.reflection}
                   <textarea
                     maxLength={5000}
                     rows={5}
                     disabled={trackingStatus !== "active" || loadError}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="What worked, what failed, and what will you try next?"
+                    placeholder={t.reflectionPlaceholder}
                   />
                 </label>
                 <div className="form-row">
                   <label className="form-label">
-                    Self-assessment (0–4)
+                    {t.selfAssessment}
                     <select
                       value={score}
                       disabled={trackingStatus !== "active" || loadError}
                       onChange={(e) => setScore(e.target.value)}
                     >
-                      <option value="">Not rated</option>
+                      <option value="">{t.notRated}</option>
                       {[0, 1, 2, 3, 4].map((n) => (
                         <option key={n} value={n}>
-                          {n} —{" "}
-                          {
-                            [
-                              "Absent",
-                              "Incomplete",
-                              "With support",
-                              "Independent",
-                              "Transferred",
-                            ][n]
-                          }
+                          {n} — {t.scoreNames[n]}
                         </option>
                       ))}
                     </select>
                   </label>
                   <label className="upload-label">
                     <FileUp size={18} />
-                    {file ? file.name : "Attach evidence"}
+                    {file ? file.name : t.attachEvidence}
                     <input
                       type="file"
                       disabled={trackingStatus !== "active" || loadError}
@@ -341,16 +430,23 @@ export default function WeekView({
                 </div>
                 {row?.evidence_path && (
                   <button className="text-button" onClick={openEvidence}>
-                    View saved evidence <ExternalLink size={15} />
+                    {t.viewEvidence} <ExternalLink size={15} />
                   </button>
                 )}
                 <div className="save-row">
                   <button
                     className="button secondary"
                     disabled={busy || loadError || trackingStatus !== "active"}
-                    onClick={() => save(row?.status || "in_progress")}
+                    onClick={() =>
+                      save(
+                        row?.status === "completed" &&
+                          completedSteps.length < steps.length
+                          ? "in_progress"
+                          : row?.status || "in_progress",
+                      )
+                    }
                   >
-                    <Save size={17} /> Save notes
+                    <Save size={17} /> {t.saveNotes}
                   </button>
                   <button
                     className="button primary"
@@ -358,9 +454,7 @@ export default function WeekView({
                     onClick={() => save("completed")}
                   >
                     <CheckCircle2 size={17} />{" "}
-                    {row?.completed
-                      ? "Update completed session"
-                      : "Mark session complete"}
+                    {row?.completed ? t.updateCompleted : t.markComplete}
                   </button>
                   {!row?.completed && (
                     <>
@@ -372,7 +466,7 @@ export default function WeekView({
                           }
                           onClick={() => save("in_progress")}
                         >
-                          <PlayCircle size={17} /> Resume lesson
+                          <PlayCircle size={17} /> {t.resumeLesson}
                         </button>
                       ) : (
                         <>
@@ -383,7 +477,7 @@ export default function WeekView({
                             }
                             onClick={() => save("paused")}
                           >
-                            <PauseCircle size={17} /> Pause lesson
+                            <PauseCircle size={17} /> {t.pauseLesson}
                           </button>
                           <button
                             className="button secondary"
@@ -392,7 +486,7 @@ export default function WeekView({
                             }
                             onClick={() => save("stopped")}
                           >
-                            <Square size={17} /> Stop lesson
+                            <Square size={17} /> {t.stopLesson}
                           </button>
                         </>
                       )}
@@ -410,23 +504,21 @@ export default function WeekView({
                   disabled={dayIndex === 0 || busy}
                   onClick={() => selectDay(dayIndex - 1)}
                 >
-                  <ChevronLeft size={18} /> Previous day
+                  <ChevronLeft size={18} /> {t.previousDay}
                 </button>
                 <button
                   disabled={dayIndex === 6 || busy}
                   onClick={() => selectDay(dayIndex + 1)}
                 >
-                  Next day <ChevronRight size={18} />
+                  {t.nextDay} <ChevronRight size={18} />
                 </button>
               </div>
             </div>
             <aside className="lesson-resources">
               <section className="lesson-card">
-                <p className="eyebrow">CURATED READING</p>
-                <h2>Resources for this week</h2>
-                <p className="muted">
-                  Open a reference while you work through the lesson.
-                </p>
+                <p className="eyebrow">{t.curatedReading}</p>
+                <h2>{t.resourcesWeek}</h2>
+                <p className="muted">{t.resourcesHelp}</p>
                 <div className="resource-list">
                   {week.reading
                     .filter((item) => isSafeUrl(item.url))
@@ -445,21 +537,23 @@ export default function WeekView({
                 </div>
               </section>
               <section className="lesson-card transfer-card">
-                <p className="eyebrow">TRANSFER CHALLENGE</p>
-                <h2>Go beyond the example</h2>
-                {week.lab.slice(0, 3).map((item, index) => (
-                  <p key={index}>{item}</p>
-                ))}
+                <p className="eyebrow">{t.transferChallenge}</p>
+                <h2>{t.beyondExample}</h2>
+                <p>{contentText(week, "workshop", language)}</p>
+                <p>
+                  <strong>{t.expectedArtifact}:</strong>{" "}
+                  {contentText(week, "deliverable", language)}
+                </p>
               </section>
               <div className="week-links">
                 {week.number > 1 && (
                   <a href={`/week/${week.number - 1}`}>
-                    <ChevronLeft size={16} /> Week {week.number - 1}
+                    <ChevronLeft size={16} /> {t.week} {week.number - 1}
                   </a>
                 )}
                 {week.number < 78 && (
                   <a href={`/week/${week.number + 1}`}>
-                    Week {week.number + 1} <ChevronRight size={16} />
+                    {t.week} {week.number + 1} <ChevronRight size={16} />
                   </a>
                 )}
               </div>
