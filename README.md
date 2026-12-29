@@ -4,7 +4,7 @@ An 18-month, 78-week software, security, and data science learning track for Neu
 
 ## Run locally
 
-1. Create a Supabase project and run [`supabase/schema.sql`](supabase/schema.sql), [`supabase/lesson_pause_migration.sql`](supabase/lesson_pause_migration.sql), and [`supabase/elite_curriculum_migration.sql`](supabase/elite_curriculum_migration.sql) in that order in its SQL editor. For an existing LearnFlow project, run only the new elite migration after checking that the base and lesson pause migrations are already present. The elite migration is atomic and can be rerun. It replaces shared curriculum rows, retaining previous learner progress as revision 1; the new track starts at revision 2 with its own optional start date.
+1. Create a Supabase project and run [`supabase/schema.sql`](supabase/schema.sql), then [`supabase/lesson_pause_migration.sql`](supabase/lesson_pause_migration.sql). For the elite curriculum, use the SQL Editor sequence below. For an existing LearnFlow project, check that the base and lesson pause migrations are already present before running the elite sequence. It retains previous learner progress as revision 1; the new track starts at revision 2 with its own optional start date.
 2. Copy `.env.example` to `.env.local` and set the project URL and publishable key from Supabase. These are public client credentials; never put a service-role key in `NEXT_PUBLIC_*`. Keep `ALLOW_SIGNUPS=false` unless registration is intentionally opened.
 3. Run `npm install` and `npm run dev`.
 4. Open `http://localhost:3000` and sign in with an existing account. For a new project, provision the first account using the temporary registration procedure below.
@@ -22,6 +22,22 @@ The app does not provision Vercel, Supabase, DNS, or email credentials. Configur
 New account creation is blocked by default in two places: the app hides its sign-up form unless `ALLOW_SIGNUPS=true`, and the elite migration installs a database trigger that rejects new `auth.users` rows unless `public.registration_settings.allow_signups` is true. Changing the app flag alone does not open registration. To create the first account in a new project, run `update public.registration_settings set allow_signups = true where id = true;` as the project owner in the Supabase SQL editor, set `ALLOW_SIGNUPS=true` and redeploy, create and confirm the account, then set both switches back to false and redeploy. Existing accounts are unaffected. Disabling sign-up in Supabase Auth settings provides an additional platform control when available.
 
 ## Curriculum updates
+
+### Supabase SQL Editor migration
+
+The full [`elite_curriculum_migration.sql`](supabase/elite_curriculum_migration.sql) exceeds the SQL Editor's 1 MB request limit. The editor also rejects queries longer than 100,000 characters or containing multiple top-level commands in a prepared statement. In the **same Supabase project**, run the latest files in [`supabase/elite_sql_editor/`](supabase/elite_sql_editor/) in numeric order, **01.sql through 33.sql**, waiting for a success result after each file. Each file is one `DO` statement under 76,000 characters. Parts 01–32 stage the new content in a private schema; part 33 checks the complete seed and replaces the public curriculum in one transaction. If part 33 fails, the previous public curriculum remains. If part 01 is rerun, it resets staging, so rerun parts 02–33 afterward. Do not run the full file in the SQL Editor; it is retained for tools that can send a larger query body.
+
+After part 33 succeeds, verify the counts in the SQL Editor:
+
+```sql
+select (select count(*) from public.curriculum_weeks) as weeks,
+       (select count(*) from public.curriculum_lessons) as lessons,
+       (select count(*) from public.curriculum_resources) as resources,
+       (select count(*) from public.curriculum_week_resources) as links,
+       (select allow_signups from public.registration_settings where id = true) as allow_signups;
+```
+
+The expected counts are 78 weeks, 546 lessons, 162 resources, and 192 links. `allow_signups` is false unless the project owner previously opened registration.
 
 [`content/curriculum.json`](content/curriculum.json) is the source for the elite seed: 78 weeks, 546 daily sessions, and the revised manual's linked resources. The app reads the four `curriculum_*` tables at runtime. Edit those tables in Supabase to update shared lessons without redeploying. Rerunning the elite migration replaces curriculum edits, so regenerate the SQL from the intended source first. Week and day numbers remain stable, while `curriculum_version=2` keeps the new track separate from prior progress and notes.
 
