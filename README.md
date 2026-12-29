@@ -13,7 +13,7 @@ The app can build without environment variables and shows a setup screen until c
 
 ## Vercel
 
-Import this repository as a Next.js project. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in Vercel project settings. Set Supabase Auth Site URL to the production domain (or `http://localhost:3000` locally). In Authentication > Emails > Confirm signup, replace `{{ .ConfirmationURL }}` with `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`. Add the production URL in Supabase Auth URL configuration. Configure the custom domain in Vercel after DNS is pointed to Vercel. The requested `learn.neuraflowtstudio.com` spelling differs from the existing brand domain `neuraflow.studio`; confirm the domain you control before setting DNS.
+Import this repository as a Next.js project. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in Vercel project settings. Set Supabase Auth Site URL to the production domain (or `http://localhost:3000` locally). In Authentication > Emails > Confirm signup, replace `{{ .ConfirmationURL }}` with `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`. Add the production URL in Supabase Auth URL configuration. Configure `learn.neuraflowtstudio.com` as the custom domain in Vercel after pointing its DNS record to Vercel.
 
 The app does not provision Vercel, Supabase, DNS, or email credentials. Configure Supabase Auth email rate limits and SMTP before public launch. Set a Supabase Storage project quota and usage alert before opening registration; the bucket enforces a 10 MB per-file limit but does not cap the number of uploads per account. Supabase's hosted Auth endpoint provides sign-in and sign-up; no application API route accepts passwords.
 
