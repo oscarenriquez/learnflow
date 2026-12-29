@@ -14,16 +14,20 @@ import {
   Search,
   Target,
   TrendingUp,
+  PauseCircle,
+  PlayCircle,
+  Square,
 } from "lucide-react";
-import {
-  weeks,
-  completedCount,
-  weekCount,
-  nextLesson,
-  dueCount,
-} from "../lib/curriculum";
+import { completedCount, weekCount, dueCount } from "../lib/progress.mjs";
+import { nextLesson } from "../lib/curriculum.mjs";
 import { browserClient } from "../lib/supabase-browser";
-export default function Dashboard({ user, progress, profile, loadError }) {
+export default function Dashboard({
+  user,
+  weeks,
+  progress,
+  profile,
+  loadError,
+}) {
   const [query, setQuery] = useState("");
   const [phase, setPhase] = useState("all");
   const [startDate, setStartDate] = useState(profile?.start_date || "");
@@ -33,10 +37,17 @@ export default function Dashboard({ user, progress, profile, loadError }) {
   );
   const [message, setMessage] = useState("");
   const [signOutError, setSignOutError] = useState("");
+  const [tracking, setTracking] = useState({
+    tracking_status: profile?.tracking_status || "active",
+    tracking_paused_on: profile?.tracking_paused_on || null,
+    paused_days: profile?.paused_days || 0,
+  });
+  const [trackingBusy, setTrackingBusy] = useState(false);
+  const [trackingMessage, setTrackingMessage] = useState("");
   const router = useRouter();
   const count = completedCount(progress);
-  const next = nextLesson(progress);
-  const due = dueCount(progress, startDate);
+  const next = nextLesson(weeks, progress);
+  const due = dueCount(progress, savedStartDate, new Date(), tracking);
   const currentWeek = next?.week.number || 78;
   const filtered = weeks.filter(
     (w) =>
@@ -49,13 +60,32 @@ export default function Dashboard({ user, progress, profile, loadError }) {
     setMessage("");
     const { error } = await browserClient()
       .from("profiles")
-      .upsert(
-        { id: user.id, start_date: startDate || null },
-        { onConflict: "id" },
-      );
+      .update({ start_date: startDate || null })
+      .eq("id", user.id)
+      .select("start_date")
+      .single();
     setSaving(false);
     if (error) setMessage("Could not save your start date. Please retry.");
     else setSavedStartDate(startDate);
+  }
+  async function changeTracking(nextStatus) {
+    if (trackingBusy || loadError) return;
+    setTrackingBusy(true);
+    setTrackingMessage("");
+    const { data, error } = await browserClient().rpc("set_tracking_status", {
+      next_status: nextStatus,
+    });
+    setTrackingBusy(false);
+    if (error || !data) {
+      setTrackingMessage("Could not update tracking. Please retry.");
+      return;
+    }
+    setTracking({
+      tracking_status: data.tracking_status,
+      tracking_paused_on: data.tracking_paused_on,
+      paused_days: data.paused_days,
+    });
+    router.refresh();
   }
   async function signOut() {
     setSignOutError("");
@@ -129,7 +159,10 @@ export default function Dashboard({ user, progress, profile, loadError }) {
               </p>
             </div>
             <div className="track-pill">
-              <span className="pulse-dot" /> TRACK IN PROGRESS
+              <span className="pulse-dot" />{" "}
+              {tracking.tracking_status === "active"
+                ? "TRACK IN PROGRESS"
+                : `TRACK ${tracking.tracking_status.toUpperCase()}`}
             </div>
           </div>
           {loadError && (
@@ -140,7 +173,11 @@ export default function Dashboard({ user, progress, profile, loadError }) {
           <section className="hero-grid">
             <div className="next-card">
               <div className="next-card-top">
-                <span className="eyebrow light">CONTINUE LEARNING</span>
+                <span className="eyebrow light">
+                  {tracking.tracking_status === "active"
+                    ? "CONTINUE LEARNING"
+                    : "YOUR PLACE IS SAVED"}
+                </span>
                 <span className="week-chip">
                   WEEK {String(currentWeek).padStart(2, "0")} / 78
                 </span>
@@ -156,7 +193,7 @@ export default function Dashboard({ user, progress, profile, loadError }) {
                   <Clock3 size={17} /> 3h session <span>·</span>{" "}
                   {next?.day.day || "Complete"}
                 </div>
-                <Link
+                <a
                   className="button white"
                   href={
                     next
@@ -166,7 +203,7 @@ export default function Dashboard({ user, progress, profile, loadError }) {
                 >
                   {next ? "Continue lesson" : "Review final week"}{" "}
                   <ChevronRight size={17} />
-                </Link>
+                </a>
               </div>
               <div className="hero-orbit orbit-one" />
               <div className="hero-orbit orbit-two" />
@@ -234,8 +271,8 @@ export default function Dashboard({ user, progress, profile, loadError }) {
                 <CalendarDays size={20} />
               </div>
               <p className="muted">
-                Set your own start date. The schedule is a guide, not a
-                deadline.
+                Set your own start date. Pausing or stopping freezes reminders
+                until you resume.
               </p>
               <label className="date-label">
                 Track start date
@@ -257,7 +294,48 @@ export default function Dashboard({ user, progress, profile, loadError }) {
                   {message}
                 </p>
               )}
-              {due > 0 ? (
+              <div className="tracking-actions" aria-label="Track controls">
+                {tracking.tracking_status === "active" ? (
+                  <>
+                    <button
+                      className="button secondary"
+                      disabled={trackingBusy || loadError}
+                      onClick={() => changeTracking("paused")}
+                    >
+                      <PauseCircle size={17} /> Pause tracking
+                    </button>
+                    <button
+                      className="button secondary"
+                      disabled={trackingBusy || loadError}
+                      onClick={() => changeTracking("stopped")}
+                    >
+                      <Square size={17} /> Stop tracking
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    className="button primary"
+                    disabled={trackingBusy || loadError}
+                    onClick={() => changeTracking("active")}
+                  >
+                    <PlayCircle size={17} /> Resume tracking
+                  </button>
+                )}
+              </div>
+              {trackingMessage && (
+                <p role="alert" className="form-message">
+                  {trackingMessage}
+                </p>
+              )}
+              {tracking.tracking_status !== "active" ? (
+                <div className="reminder calm">
+                  <PauseCircle size={18} />
+                  <span>
+                    Tracking is {tracking.tracking_status}. Your notes,
+                    progress, and next lesson are saved. Reminders are frozen.
+                  </span>
+                </div>
+              ) : due > 0 ? (
                 <div className="reminder">
                   <Clock3 size={18} />
                   <span>
@@ -287,9 +365,9 @@ export default function Dashboard({ user, progress, profile, loadError }) {
               </p>
               <div className="suggestion-foot">
                 <span>From week {String(currentWeek).padStart(2, "0")}</span>
-                <Link href={`/week/${currentWeek}`}>
+                <a href={`/week/${currentWeek}`}>
                   Open week <ChevronRight size={16} />
-                </Link>
+                </a>
               </div>
             </div>
           </section>
@@ -335,7 +413,7 @@ export default function Dashboard({ user, progress, profile, loadError }) {
                 const done = weekCount(progress, w.number);
                 const isCurrent = w.number === currentWeek;
                 return (
-                  <Link
+                  <a
                     className={`week-card ${isCurrent ? "current" : ""}`}
                     href={`/week/${w.number}`}
                     key={w.number}
@@ -358,7 +436,7 @@ export default function Dashboard({ user, progress, profile, loadError }) {
                       </div>
                       <ChevronRight size={18} />
                     </div>
-                  </Link>
+                  </a>
                 );
               })}
             </div>
