@@ -53,7 +53,7 @@ export default function WeekView({ week, userId, initialProgress, loadError }) {
     router.replace(`/week/${week.number}?day=${index + 1}`, { scroll: false });
   }
   async function save(completed) {
-    if (busy) return;
+    if (busy || loadError) return;
     setBusy(true);
     setMessage("");
     const supabase = browserClient();
@@ -115,14 +115,21 @@ export default function WeekView({ week, userId, initialProgress, loadError }) {
   }
   async function openEvidence() {
     if (!row?.evidence_path) return;
+    const opened = window.open("", "_blank");
+    if (!opened) {
+      setMessage("Allow pop-ups to view saved evidence.");
+      return;
+    }
+    opened.opener = null;
     const { data, error } = await browserClient()
       .storage.from("evidence")
       .createSignedUrl(row.evidence_path, 60);
     if (error || !data?.signedUrl) {
+      opened.close();
       setMessage("Could not open evidence.");
       return;
     }
-    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    opened.location.replace(data.signedUrl);
   }
   const done = progress.filter((p) => p.completed).length;
   return (
@@ -292,14 +299,14 @@ export default function WeekView({ week, userId, initialProgress, loadError }) {
                 <div className="save-row">
                   <button
                     className="button secondary"
-                    disabled={busy}
+                    disabled={busy || loadError}
                     onClick={() => save(Boolean(row?.completed))}
                   >
                     <Save size={17} /> Save notes
                   </button>
                   <button
                     className="button primary"
-                    disabled={busy}
+                    disabled={busy || loadError}
                     onClick={() => save(true)}
                   >
                     <CheckCircle2 size={17} />{" "}

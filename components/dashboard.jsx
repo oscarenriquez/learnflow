@@ -28,7 +28,11 @@ export default function Dashboard({ user, progress, profile, loadError }) {
   const [phase, setPhase] = useState("all");
   const [startDate, setStartDate] = useState(profile?.start_date || "");
   const [saving, setSaving] = useState(false);
+  const [savedStartDate, setSavedStartDate] = useState(
+    profile?.start_date || "",
+  );
   const [message, setMessage] = useState("");
+  const [signOutError, setSignOutError] = useState("");
   const router = useRouter();
   const count = completedCount(progress);
   const next = nextLesson(progress);
@@ -39,18 +43,27 @@ export default function Dashboard({ user, progress, profile, loadError }) {
       (phase === "all" || Math.ceil(w.number / 13) === Number(phase)) &&
       `${w.title} ${w.project}`.toLowerCase().includes(query.toLowerCase()),
   );
-  async function saveDate(value) {
-    setStartDate(value);
+  async function saveDate() {
+    if (saving || loadError || startDate === savedStartDate) return;
     setSaving(true);
     setMessage("");
     const { error } = await browserClient()
       .from("profiles")
-      .upsert({ id: user.id, start_date: value || null }, { onConflict: "id" });
+      .upsert(
+        { id: user.id, start_date: startDate || null },
+        { onConflict: "id" },
+      );
     setSaving(false);
-    if (error) setMessage("Could not save your start date.");
+    if (error) setMessage("Could not save your start date. Please retry.");
+    else setSavedStartDate(startDate);
   }
   async function signOut() {
-    await browserClient().auth.signOut();
+    setSignOutError("");
+    const { error } = await browserClient().auth.signOut();
+    if (error) {
+      setSignOutError("Could not sign out. Please retry.");
+      return;
+    }
     router.push("/login");
     router.refresh();
   }
@@ -84,6 +97,7 @@ export default function Dashboard({ user, progress, profile, loadError }) {
               account.
             </p>
           </div>
+          {signOutError && <p role="alert">{signOutError}</p>}
           <button className="side-signout" onClick={signOut}>
             <LogOut size={17} /> Sign out
           </button>
@@ -228,10 +242,16 @@ export default function Dashboard({ user, progress, profile, loadError }) {
                 <input
                   type="date"
                   value={startDate}
-                  onChange={(e) => saveDate(e.target.value)}
+                  onChange={(e) => setStartDate(e.target.value)}
                 />
               </label>
-              {saving && <small>Saving…</small>}
+              <button
+                className="button secondary"
+                disabled={saving || loadError || startDate === savedStartDate}
+                onClick={saveDate}
+              >
+                {saving ? "Saving…" : "Save start date"}
+              </button>
               {message && (
                 <p role="alert" className="form-message">
                   {message}
