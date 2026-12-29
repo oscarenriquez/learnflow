@@ -1,31 +1,49 @@
 import { notFound, redirect } from "next/navigation";
 import WeekView from "../../../components/week-view";
-import { getWeek } from "../../../lib/curriculum";
+import { getWeek } from "../../../lib/curriculum.mjs";
+import { loadCurriculum } from "../../../lib/curriculum-server";
 import { serverClient, configured } from "../../../lib/supabase";
 export default async function WeekPage({ params }) {
   const { number } = await params;
   if (!/^\d{1,2}$/.test(number)) notFound();
-  const week = getWeek(number);
-  if (!week) notFound();
+  if (Number(number) < 1 || Number(number) > 78) notFound();
   if (!configured()) redirect("/dashboard");
   const supabase = await serverClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { data, error } = await supabase
-    .from("lesson_progress")
-    .select(
-      "week_number,day_number,completed,score,notes,evidence_path,updated_at",
-    )
-    .eq("user_id", user.id)
-    .eq("week_number", week.number);
+  const [progressResult, profileResult, curriculumResult] = await Promise.all([
+    supabase
+      .from("lesson_progress")
+      .select(
+        "week_number,day_number,completed,status,score,notes,evidence_path,updated_at",
+      )
+      .eq("user_id", user.id)
+      .eq("week_number", Number(number)),
+    supabase
+      .from("profiles")
+      .select("tracking_status")
+      .eq("id", user.id)
+      .maybeSingle(),
+    loadCurriculum(supabase),
+  ]);
+  if (curriculumResult.error)
+    return (
+      <main className="setup" role="alert">
+        <h1>Curriculum unavailable</h1>
+        <p>Run the curriculum migration in Supabase, then refresh this page.</p>
+      </main>
+    );
+  const week = getWeek(curriculumResult.weeks, number);
+  if (!week) notFound();
   return (
     <WeekView
       week={week}
       userId={user.id}
-      initialProgress={data || []}
-      loadError={Boolean(error)}
+      initialProgress={progressResult.data || []}
+      trackingStatus={profileResult.data?.tracking_status || "active"}
+      loadError={Boolean(progressResult.error || profileResult.error)}
     />
   );
 }

@@ -1,6 +1,5 @@
 "use client";
-import { useState } from "react";
-import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -12,6 +11,9 @@ import {
   ExternalLink,
   FileUp,
   Save,
+  PauseCircle,
+  PlayCircle,
+  Square,
   Target,
 } from "lucide-react";
 import { browserClient } from "../lib/supabase-browser";
@@ -22,7 +24,13 @@ const isSafeUrl = (value) => {
     return false;
   }
 };
-export default function WeekView({ week, userId, initialProgress, loadError }) {
+export default function WeekView({
+  week,
+  userId,
+  initialProgress,
+  trackingStatus,
+  loadError,
+}) {
   const params = useSearchParams();
   const initialDay = Number(params.get("day"));
   const [dayIndex, setDayIndex] = useState(
@@ -43,7 +51,28 @@ export default function WeekView({ week, userId, initialProgress, loadError }) {
   const router = useRouter();
   const dayNumber = dayIndex + 1;
   const row = progress.find((p) => p.day_number === dayNumber);
+  const unsaved =
+    notes.trim() !== (row?.notes || "") ||
+    String(score) !== String(row?.score ?? "") ||
+    Boolean(file);
+  useEffect(() => {
+    if (!unsaved) return;
+    const warnBeforeLeaving = (event) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeLeaving);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
+  }, [unsaved]);
   function selectDay(index) {
+    if (busy || index === dayIndex) return;
+    if (
+      unsaved &&
+      !window.confirm(
+        "Discard unsaved notes, assessment, or selected evidence?",
+      )
+    )
+      return;
     setDayIndex(index);
     const found = progress.find((p) => p.day_number === index + 1);
     setNotes(found?.notes || "");
@@ -52,8 +81,8 @@ export default function WeekView({ week, userId, initialProgress, loadError }) {
     setMessage("");
     router.replace(`/week/${week.number}?day=${index + 1}`, { scroll: false });
   }
-  async function save(completed) {
-    if (busy || loadError) return;
+  async function save(status) {
+    if (busy || loadError || trackingStatus !== "active") return;
     setBusy(true);
     setMessage("");
     const supabase = browserClient();
@@ -83,7 +112,8 @@ export default function WeekView({ week, userId, initialProgress, loadError }) {
       user_id: userId,
       week_number: week.number,
       day_number: dayNumber,
-      completed,
+      completed: status === "completed",
+      status,
       score: score === "" ? null : Number(score),
       notes: notes.trim().slice(0, 5000),
       evidence_path: evidencePath,
@@ -109,7 +139,9 @@ export default function WeekView({ week, userId, initialProgress, loadError }) {
       await supabase.storage.from("evidence").remove([row.evidence_path]);
     setFile(null);
     setMessage(
-      completed ? "Session completed and saved." : "Your notes were saved.",
+      status === "completed"
+        ? "Session completed and saved."
+        : `Lesson ${status.replace("_", " ")} and notes saved.`,
     );
     router.refresh();
   }
@@ -135,15 +167,15 @@ export default function WeekView({ week, userId, initialProgress, loadError }) {
   return (
     <div className="lesson-shell">
       <aside className="lesson-side">
-        <Link href="/dashboard" className="side-brand">
+        <a href="/dashboard" className="side-brand">
           <span className="brand-icon">N</span>
           <span>
             NEURAFLOW <b>LEARN</b>
           </span>
-        </Link>
-        <Link className="back-link" href="/dashboard">
+        </a>
+        <a className="back-link" href="/dashboard">
           <ArrowLeft size={17} /> Back to dashboard
-        </Link>
+        </a>
         <p className="side-label">
           WEEK {String(week.number).padStart(2, "0")} · 7 SESSIONS
         </p>
@@ -159,6 +191,7 @@ export default function WeekView({ week, userId, initialProgress, loadError }) {
           {week.days.map((day, index) => (
             <button
               key={day.day}
+              disabled={busy}
               className={`${dayIndex === index ? "selected" : ""} ${progress.some((p) => p.day_number === index + 1 && p.completed) ? "finished" : ""}`}
               onClick={() => selectDay(index)}
             >
@@ -188,12 +221,18 @@ export default function WeekView({ week, userId, initialProgress, loadError }) {
             {String(week.number).padStart(2, "0")} <ChevronRight size={14} />{" "}
             {week.days[dayIndex].day.toUpperCase()}
           </span>
-          <Link href="/dashboard">Overview</Link>
+          <a href="/dashboard">Overview</a>
         </header>
         <div className="lesson-content">
           {loadError && (
             <div className="alert" role="alert">
               Could not load progress. Please refresh.
+            </div>
+          )}
+          {trackingStatus !== "active" && (
+            <div className="alert" role="status">
+              Tracking is {trackingStatus}. Your notes and progress are safe.{" "}
+              <a href="/dashboard#schedule">Resume tracking</a> to continue.
             </div>
           )}
           <div className="lesson-hero">
@@ -244,6 +283,12 @@ export default function WeekView({ week, userId, initialProgress, loadError }) {
                   </div>
                 </div>
                 <p className="muted">
+                  Lesson status:{" "}
+                  <strong>
+                    {row?.status?.replace("_", " ") || "Not started"}
+                  </strong>
+                </p>
+                <p className="muted">
                   Expected artifact:{" "}
                   <strong>{week.days[dayIndex].evidence}</strong>
                 </p>
@@ -252,6 +297,7 @@ export default function WeekView({ week, userId, initialProgress, loadError }) {
                   <textarea
                     maxLength={5000}
                     rows={5}
+                    disabled={trackingStatus !== "active" || loadError}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="What worked, what failed, and what will you try next?"
@@ -262,6 +308,7 @@ export default function WeekView({ week, userId, initialProgress, loadError }) {
                     Self-assessment (0–4)
                     <select
                       value={score}
+                      disabled={trackingStatus !== "active" || loadError}
                       onChange={(e) => setScore(e.target.value)}
                     >
                       <option value="">Not rated</option>
@@ -286,6 +333,7 @@ export default function WeekView({ week, userId, initialProgress, loadError }) {
                     {file ? file.name : "Attach evidence"}
                     <input
                       type="file"
+                      disabled={trackingStatus !== "active" || loadError}
                       accept=".pdf,.png,.jpg,.jpeg,.txt"
                       onChange={(e) => setFile(e.target.files?.[0] || null)}
                     />
@@ -299,21 +347,57 @@ export default function WeekView({ week, userId, initialProgress, loadError }) {
                 <div className="save-row">
                   <button
                     className="button secondary"
-                    disabled={busy || loadError}
-                    onClick={() => save(Boolean(row?.completed))}
+                    disabled={busy || loadError || trackingStatus !== "active"}
+                    onClick={() => save(row?.status || "in_progress")}
                   >
                     <Save size={17} /> Save notes
                   </button>
                   <button
                     className="button primary"
-                    disabled={busy || loadError}
-                    onClick={() => save(true)}
+                    disabled={busy || loadError || trackingStatus !== "active"}
+                    onClick={() => save("completed")}
                   >
                     <CheckCircle2 size={17} />{" "}
                     {row?.completed
                       ? "Update completed session"
                       : "Mark session complete"}
                   </button>
+                  {!row?.completed && (
+                    <>
+                      {row?.status === "paused" || row?.status === "stopped" ? (
+                        <button
+                          className="button secondary"
+                          disabled={
+                            busy || loadError || trackingStatus !== "active"
+                          }
+                          onClick={() => save("in_progress")}
+                        >
+                          <PlayCircle size={17} /> Resume lesson
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            className="button secondary"
+                            disabled={
+                              busy || loadError || trackingStatus !== "active"
+                            }
+                            onClick={() => save("paused")}
+                          >
+                            <PauseCircle size={17} /> Pause lesson
+                          </button>
+                          <button
+                            className="button secondary"
+                            disabled={
+                              busy || loadError || trackingStatus !== "active"
+                            }
+                            onClick={() => save("stopped")}
+                          >
+                            <Square size={17} /> Stop lesson
+                          </button>
+                        </>
+                      )}
+                    </>
+                  )}
                 </div>
                 {message && (
                   <p role="status" className="form-message">
@@ -323,13 +407,13 @@ export default function WeekView({ week, userId, initialProgress, loadError }) {
               </section>
               <div className="lesson-pagination">
                 <button
-                  disabled={dayIndex === 0}
+                  disabled={dayIndex === 0 || busy}
                   onClick={() => selectDay(dayIndex - 1)}
                 >
                   <ChevronLeft size={18} /> Previous day
                 </button>
                 <button
-                  disabled={dayIndex === 6}
+                  disabled={dayIndex === 6 || busy}
                   onClick={() => selectDay(dayIndex + 1)}
                 >
                   Next day <ChevronRight size={18} />
@@ -369,14 +453,14 @@ export default function WeekView({ week, userId, initialProgress, loadError }) {
               </section>
               <div className="week-links">
                 {week.number > 1 && (
-                  <Link href={`/week/${week.number - 1}`}>
+                  <a href={`/week/${week.number - 1}`}>
                     <ChevronLeft size={16} /> Week {week.number - 1}
-                  </Link>
+                  </a>
                 )}
                 {week.number < 78 && (
-                  <Link href={`/week/${week.number + 1}`}>
+                  <a href={`/week/${week.number + 1}`}>
                     Week {week.number + 1} <ChevronRight size={16} />
-                  </Link>
+                  </a>
                 )}
               </div>
             </aside>
