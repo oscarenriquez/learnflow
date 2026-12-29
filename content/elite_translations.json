@@ -1,0 +1,429 @@
+{
+  "1": {
+    "study_en": "G01 classes: shell, scripting, editors, data wrangling, command-line environment · G04 week 1 · G03 (create a deck)",
+    "workshop_en": "Entrance diagnostic (ch. 3). Bandit levels 0–10 (SEC01). Configure a terminal, editor, and version-controlled dotfiles.",
+    "deliverable_en": "Dotfiles repository · DIAGNOSTICO.md with a 0–4 score for each area · Anki deck with 30 cards"
+  },
+  "2": {
+    "study_en": "G02 chs. 2–3 and 7 (Git Tools) · G01 classes: version control, debugging and profiling, metaprogramming · SW04 (fixtures, parametrize)",
+    "workshop_en": "Bandit levels 11–20. Kata: reimplement wc in Python with pytest. Seed a bug and find it with git bisect.",
+    "deliverable_en": "pywc repository with CI in GitHub Actions (SW19), coverage ≥ 90%, tag v0.1"
+  },
+  "3": {
+    "study_en": "CS01 lessons 1–3 (computation, dynamic arrays, sorting) · CS04 (asymptotic notation)",
+    "workshop_en": "Empirically measure O(n), O(n log n), and O(n²) using timeit and a log-log chart. CS03: six Arrays & Hashing problems.",
+    "deliverable_en": "complejidad.ipynb with charts and a conclusion; start P1"
+  },
+  "4": {
+    "study_en": "CS01 lessons 4–5 (hashing, linear-time sorting) · CS02 chs. 2 and 5 (Hash Tables)",
+    "workshop_en": "Implement a hash table with chaining and with open addressing; benchmark the load factor. CS03: Two Pointers and Sliding Window.",
+    "deliverable_en": "P1/hashtable with property-based tests (SW05) and a reproducible benchmark"
+  },
+  "5": {
+    "study_en": "CS02 chs. 2–3 · CS01 lesson 2 (review)",
+    "workshop_en": "Build a circular deque and doubly linked list; document invariants and verify them in tests. CS03: Stack and Linked List. Finish Bandit through level 25.",
+    "deliverable_en": "P1/deque and P1/linkedlist with INVARIANTES.md"
+  },
+  "6": {
+    "study_en": "CS01 lessons 6–8 · CS02 chs. 6, 9, and 10",
+    "workshop_en": "Implement an AVL (or red-black) tree and binary heap with an invariant checker. CS03: Trees and Heap.",
+    "deliverable_en": "P1/trees with an automatic height/order checker"
+  },
+  "7": {
+    "study_en": "CS01 lessons 9–14 (BFS, DFS, Bellman-Ford, Dijkstra, APSP) · CS02 ch. 12",
+    "workshop_en": "Run BFS, DFS, Dijkstra, and Bellman-Ford on synthetic graphs with 10⁴–10⁶ edges. CS03: Graphs.",
+    "deliverable_en": "P1/graphs + route CLI with a benchmark"
+  },
+  "8": {
+    "study_en": "CS01 lessons 15–18 (SRTBOT framework)",
+    "workshop_en": "Solve eight DP problems (CS03: 1-D and 2-D DP). Before coding, write the recurrence, base case, and evaluation order.",
+    "deliverable_en": "DP_NOTEBOOK.md with recurrences and complexity analyses"
+  },
+  "9": {
+    "study_en": "CS04 (logic, induction, counting, discrete probability) · DS04 chs. 1–3",
+    "workshop_en": "Prove five properties of your data structures by induction. Compare a Monte Carlo simulation of the birthday paradox with the closed-form formula.",
+    "deliverable_en": "proofs.md + simulation notebook"
+  },
+  "10": {
+    "study_en": "DS06 (complete series) · DS07 chs. 2 and 5 · DS08 as reinforcement",
+    "workshop_en": "In NumPy: Gram-Schmidt/QR, numerical versus analytical gradients, and verification with tolerances.",
+    "deliverable_en": "linalg-from-scratch with numerical tests"
+  },
+  "11": {
+    "study_en": "DS05 chs. 1–9 · DS04",
+    "workshop_en": "Implement confidence-interval bootstrapping and a permutation test from scratch; compare with SciPy.",
+    "deliverable_en": "Notebook + one-page report; start P2"
+  },
+  "12": {
+    "study_en": "DS01 chs. 4–10 · all of DS02 · DS03 (joins and aggregations)",
+    "workshop_en": "P2: clean and explore dataset DS40; write 15 SQL queries equivalent to your pandas transformations.",
+    "deliverable_en": "P2 in progress: notebooks + queries.sql"
+  },
+  "13": {
+    "study_en": "SEC03 (read in full) · SEC02: SQL injection and Authentication (Apprentice labs)",
+    "workshop_en": "Juice Shop (SEC06) in Docker: ten challenges. Quarterly assessment (ch. 4.5).",
+    "deliverable_en": "Complete P1 and P2 · EVALUACION_F1.md"
+  },
+  "14": {
+    "study_en": "CS06 Data Lab · CS07 (pointers and memory)",
+    "workshop_en": "Complete Data Lab. Validate a dynamic array in C with AddressSanitizer and Valgrind.",
+    "deliverable_en": "Passed Data Lab · leak-free vec.c"
+  },
+  "15": {
+    "study_en": "CS06 Bomb Lab · beginner SEC08 dojos",
+    "workshop_en": "Solve Bomb Lab with gdb and document each phase.",
+    "deliverable_en": "Bomb Lab writeup"
+  },
+  "16": {
+    "study_en": "CS08 Virtualization: processes, process API, limited direct execution, scheduling, MLFQ · CS09",
+    "workshop_en": "Build a mini-shell in C with fork/exec, pipes, and redirection.",
+    "deliverable_en": "minishell with integration tests"
+  },
+  "17": {
+    "study_en": "CS08: address spaces, paging, TLB · CS09 (paging simulator)",
+    "workshop_en": "Run a stride benchmark to observe cache/TLB effects; explain the curve.",
+    "deliverable_en": "Chart + one-page causal explanation"
+  },
+  "18": {
+    "study_en": "CS08 Concurrency: threads, locks, condition variables, semaphores, common bugs",
+    "workshop_en": "Build a producer-consumer system and thread pool (C or Go, SW07); detect races with ThreadSanitizer or go test -race.",
+    "deliverable_en": "threadpool + stress test"
+  },
+  "19": {
+    "study_en": "CS08 Persistence: files, file-system implementation, journaling",
+    "workshop_en": "Build an append-only log with fsync and recovery after a simulated kill -9.",
+    "deliverable_en": "wal-lab with an automated crash test"
+  },
+  "20": {
+    "study_en": "CS11 · CS10 chs. 1–3 (optional) · CS19",
+    "workshop_en": "Build a concurrent TCP echo server; capture and annotate the handshake and connection close in Wireshark.",
+    "deliverable_en": "Annotated .pcapng capture + server"
+  },
+  "21": {
+    "study_en": "CS13 · introductory CS12 labs",
+    "workshop_en": "Build an HTTP/1.1 server from scratch (GET/HEAD, keep-alive, size limits). Analyze DNS using dig +trace and TLS using openssl s_client.",
+    "deliverable_en": "Start P3: HTTP server"
+  },
+  "22": {
+    "study_en": "CS14 (storage, buffer pool, hash and B+tree indexes) · CS15",
+    "workshop_en": "Build an LRU buffer pool or in-memory B+tree; run EXPLAIN ANALYZE on ten queries and explain each plan.",
+    "deliverable_en": "P3: KV storage layer"
+  },
+  "23": {
+    "study_en": "CS14 (concurrency control, 2PL, MVCC, recovery) · CS16 Concurrency Control chapter",
+    "workshop_en": "Reproduce lost update and write skew in PostgreSQL under different isolation levels.",
+    "deliverable_en": "isolation-lab.md with reproducible scripts"
+  },
+  "24": {
+    "study_en": "SEC11 weeks 1–3 · SEC09 set 1 · SEC10 (introductory courses)",
+    "workshop_en": "Complete Cryptopals set 1; demonstrate why ECB leaks patterns.",
+    "deliverable_en": "cryptopals repository with tests"
+  },
+  "25": {
+    "study_en": "SEC08 (introductory dojos) · SEC13 (Nmap and Wireshark modules) · P04",
+    "workshop_en": "Scan your own lab; exploit a buffer overflow with protections disabled, then explain ASLR, canaries, and NX.",
+    "deliverable_en": "Mitigations writeup"
+  },
+  "26": {
+    "study_en": "Review errors recorded in your learning log",
+    "workshop_en": "Without AI, diagnose a faulty concurrent program. Defend P3 with a k6 benchmark (SW28).",
+    "deliverable_en": "P3 v1.0 · EVALUACION_F2.md"
+  },
+  "27": {
+    "study_en": "All of SW01 · SW02 (code smells)",
+    "workshop_en": "Gilded Rose (SW03): write characterization tests first, then refactor.",
+    "deliverable_en": "Refactoring PR with before/after metrics"
+  },
+  "28": {
+    "study_en": "SW05 · SW04 · SW06",
+    "workshop_en": "Write property-based tests for P1; use mutation testing until the score is ≥ 70%.",
+    "deliverable_en": "Mutation testing report"
+  },
+  "29": {
+    "study_en": "SW10 · SW11 · CS13 (method semantics and caching) · SW12",
+    "workshop_en": "Design the simulated payments API: idempotency keys, pagination, and RFC 9457 errors.",
+    "deliverable_en": "Start P4: openapi.yaml + ADR-001"
+  },
+  "30": {
+    "study_en": "SEC07 · SEC32 · SEC04 (Authentication, Session, JWT) · SEC02 (Access control, JWT, OAuth)",
+    "workshop_en": "Use OAuth2/OIDC with Keycloak (SW32); write negative BOLA/IDOR tests against your own API.",
+    "deliverable_en": "Authorization matrix + negative tests"
+  },
+  "31": {
+    "study_en": "SW14 (chapters on data models, storage, and encoding) · SW15 (Outbox, Saga)",
+    "workshop_en": "P4: PostgreSQL, versioned migrations, and an outbox table.",
+    "deliverable_en": "C4 diagram + ADR-002"
+  },
+  "32": {
+    "study_en": "SW16 (multi-stage builds, best practices) · SEC33",
+    "workshop_en": "Build a minimal image that runs as a non-root user and has no critical Trivy findings.",
+    "deliverable_en": "Dockerfile + scan report"
+  },
+  "33": {
+    "study_en": "SW19 · SEC24 · SEC25",
+    "workshop_en": "Build a pipeline with lint, tests, SAST (Semgrep/CodeQL), SBOM, and image signing with cosign.",
+    "deliverable_en": "Green pipeline + signed SBOM"
+  },
+  "34": {
+    "study_en": "SW17 (Kubernetes Basics; Workloads, Services, ConfigMaps/Secrets) · SW18",
+    "workshop_en": "Deploy P4 to kind with probes, resource limits, and a NetworkPolicy.",
+    "deliverable_en": "Manifests + RUNBOOK.md"
+  },
+  "35": {
+    "study_en": "SW20 · SW21 · SW22 chs. 4 (SLO) and 6 (Monitoring Distributed Systems)",
+    "workshop_en": "Add traces, RED metrics, and structured logs to P4; define an SLO and error budget.",
+    "deliverable_en": "Dashboard + SLO.md"
+  },
+  "36": {
+    "study_en": "SW24 (design and delivery semantics) · SW25 (Kafka 101) · SW14 (stream processing)",
+    "workshop_en": "Outbox → Kafka; idempotent consumer; test that injects duplicates and reordering.",
+    "deliverable_en": "At-least-once delivery test without duplicate charges",
+    "days_en": [
+      {
+        "study": "SW24: Kafka design (log, partitions, replicas)",
+        "workshop": "Start Kafka locally with Docker Compose; produce and consume messages using the CLI",
+        "closure": "Three Anki cards; commit the Compose file"
+      },
+      {
+        "study": "SW24: delivery semantics (at most once, at least once, exactly once)",
+        "workshop": "Add an outbox table to P4 and a publisher that reads it",
+        "closure": "Explain in 200 words why an outbox avoids a dual write"
+      },
+      {
+        "study": "SW25: Kafka 101 (consumer groups, offsets)",
+        "workshop": "Build a consumer with manual offset commits",
+        "closure": "Test restarting the consumer midway through a batch"
+      },
+      {
+        "study": "SW15: Transactional Outbox and Idempotent Consumer",
+        "workshop": "Add a processed-messages table and an idempotent consumer",
+        "closure": "Test by injecting duplicate messages"
+      },
+      {
+        "study": "SW14: stream processing (excerpt)",
+        "workshop": "Inject reordering and delays; measure their effects",
+        "closure": "ADR-004: selected delivery guarantees"
+      },
+      {
+        "study": "—",
+        "workshop": "Integrate P4 end to end and measure consumer lag",
+        "closure": "Record a three-minute demo"
+      },
+      {
+        "study": "Review without AI",
+        "workshop": "Solve three CS03 problems and reconstruct the outbox → Kafka diagram from memory",
+        "closure": "Self-assess from 0–4 and plan the next week"
+      }
+    ]
+  },
+  "37": {
+    "study_en": "CS17 introductory lessons and Lab 1 (MapReduce) · P05 · P01",
+    "workshop_en": "Complete the MapReduce lab in Go, including worker failures.",
+    "deliverable_en": "Lab passing tests + failure notes"
+  },
+  "38": {
+    "study_en": "P08 (Raft) · CS17 Raft lab (leader election) · CS18 challenges 1–3",
+    "workshop_en": "Implement Raft leader election; solve Gossip Glomers: echo, unique-ids, broadcast.",
+    "deliverable_en": "Stable tests in ≥ 100 consecutive runs"
+  },
+  "39": {
+    "study_en": "SW23 (SLO and incident chapters) · SW30 and SW31 (AWS preparation on Saturdays of weeks 35–39)",
+    "workshop_en": "Run a game day on P4 (kill pods, inject latency). Take the AWS SAA-C03 exam.",
+    "deliverable_en": "P4 v1.0 · game-day report · certification"
+  },
+  "40": {
+    "study_en": "DS09 chs. 2–3 · DS10 course 1 · DS07 ch. 9",
+    "workshop_en": "Implement linear regression with gradient descent from scratch and compare it with scikit-learn.",
+    "deliverable_en": "Notebook with derivation and comparison"
+  },
+  "41": {
+    "study_en": "DS09 chs. 4–5 · DS11 (Model selection and evaluation)",
+    "workshop_en": "Implement logistic regression from scratch; use stratified CV, ROC and PR curves, and calibration.",
+    "deliverable_en": "Evaluation report"
+  },
+  "42": {
+    "study_en": "DS09 ch. 8 · DS13 · DS12 (Intermediate Machine Learning)",
+    "workshop_en": "Enter a Kaggle Playground competition: build a gradient-boosting pipeline and log experiments.",
+    "deliverable_en": "Submission + experiment log"
+  },
+  "43": {
+    "study_en": "DS12 (Feature Engineering) · DS11 (Pipelines, ColumnTransformer) · DS27",
+    "workshop_en": "Find and remove an intentionally seeded data leak; perform target encoding with CV.",
+    "deliverable_en": "Data-leak postmortem"
+  },
+  "44": {
+    "study_en": "DS09 ch. 12 · DS07 ch. 10 (PCA)",
+    "workshop_en": "Implement PCA via SVD from scratch; run k-means, DBSCAN, and Isolation Forest on synthetic logs (bridging to security).",
+    "deliverable_en": "Anomaly-detection notebook"
+  },
+  "45": {
+    "study_en": "DS14 chs. 1–8 · DS15 (optional)",
+    "workshop_en": "Simulate A/B tests: statistical power and the peeking problem; difference-in-differences with synthetic data.",
+    "deliverable_en": "Experiment design template"
+  },
+  "46": {
+    "study_en": "DS16 lessons 1–3 (micrograd, makemore) · DS18 chs. 2–5",
+    "workshop_en": "Implement micrograd and validate it against PyTorch autograd.",
+    "deliverable_en": "micrograd repository with tests"
+  },
+  "47": {
+    "study_en": "DS17 lessons 1–4 · DS19 (Learn the Basics) · DS20 (CNN notes)",
+    "workshop_en": "Train a CNN on CIFAR-10; plot learning curves and apply regularization.",
+    "deliverable_en": "Model card v0"
+  },
+  "48": {
+    "study_en": "P13 · DS16 (Let's build GPT) · DS22 chs. 1–3 · DS21 (selected readings)",
+    "workshop_en": "Build a mini-GPT on a small public-domain corpus; fine-tune a classifier with Hugging Face.",
+    "deliverable_en": "Notebook + perplexity report"
+  },
+  "49": {
+    "study_en": "DS23 modules 1–4 · DS28",
+    "workshop_en": "Build a batch pipeline: ingestion → Parquet → DuckDB → data-quality tests.",
+    "deliverable_en": "Reproducible pipeline with make; start P5"
+  },
+  "50": {
+    "study_en": "DS25 · DS24 (tracking, orchestration, deployment, monitoring) · DS26 · P12",
+    "workshop_en": "Set up MLflow tracking and a model registry; serve the model with FastAPI; monitor drift (DS43).",
+    "deliverable_en": "P5: scoring service"
+  },
+  "51": {
+    "study_en": "DS32 · DS33 · DS38 · P09 · P10",
+    "workshop_en": "Run FGSM against your CNN; poison data in a tabular model; measure performance degradation.",
+    "deliverable_en": "Robustness report"
+  },
+  "52": {
+    "study_en": "Comprehensive review of the year (ch. 4.5)",
+    "workshop_en": "Defend P5. Take the AWS ML Engineer – Associate or Google Professional ML Engineer exam.",
+    "deliverable_en": "P5 v1.0 · REVISION_ANUAL.md"
+  },
+  "53": {
+    "study_en": "SEC16 · SEC14: Penetration Testing Process, Network Enumeration with Nmap, Footprinting",
+    "workshop_en": "Perform full reconnaissance on two retired practice machines, taking structured notes.",
+    "deliverable_en": "Penetration-test report template; start P6"
+  },
+  "54": {
+    "study_en": "SEC02 Practitioner level: SSRF, XXE, insecure deserialization, SSTI, request smuggling",
+    "workshop_en": "Complete 15 Practitioner labs.",
+    "deliverable_en": "Your own techniques sheet (without copying solutions)"
+  },
+  "55": {
+    "study_en": "SEC02: practice exam",
+    "workshop_en": "Take two practice exams and the BSCP exam.",
+    "deliverable_en": "BSCP certification or a retake plan"
+  },
+  "56": {
+    "study_en": "SEC14: Shells & Payloads, File Transfers, Attacking Common Services, Pivoting, Tunneling, and Port Forwarding",
+    "workshop_en": "Complete three practice machines that require pivoting.",
+    "deliverable_en": "Private writeups"
+  },
+  "57": {
+    "study_en": "SEC14: Linux Privilege Escalation, Windows Privilege Escalation · SEC17",
+    "workshop_en": "Complete six machines (three Linux and three Windows).",
+    "deliverable_en": "Your own privilege-escalation checklist"
+  },
+  "58": {
+    "study_en": "SEC14: Active Directory Enumeration & Attacks · SEC35",
+    "workshop_en": "Set up GOAD locally and document a complete attack chain.",
+    "deliverable_en": "Documented attack chain (P6)"
+  },
+  "59": {
+    "study_en": "SEC08 (software-exploitation dojos) · P04",
+    "workshop_en": "Practice basic ROP and format-string exploitation on training binaries.",
+    "deliverable_en": "Technical writeups"
+  },
+  "60": {
+    "study_en": "SEC20 · SEC21 · SW31 (security pillar)",
+    "workshop_en": "Complete flaws.cloud levels 1–6 and flaws2 (attacker and defender); run two CloudGoat scenarios with a budget and cost alerts.",
+    "deliverable_en": "Findings report + corrected IAM policies"
+  },
+  "61": {
+    "study_en": "SEC23 · SEC22 · SEC34",
+    "workshop_en": "Complete five Kubernetes Goat scenarios; harden P4 using Pod Security Standards.",
+    "deliverable_en": "Hardening diff + CIS report"
+  },
+  "62": {
+    "study_en": "SEC18 · SEC19 · SEC29",
+    "workshop_en": "Reproduce five ATT&CK techniques in your own lab and write Sigma rules to detect them; measure false positives.",
+    "deliverable_en": "Technique → detection → false-positive matrix"
+  },
+  "63": {
+    "study_en": "SEC27 · SEC25 (your own rules) · SEC26 · SEC36/SEC37",
+    "workshop_en": "Perform STRIDE on P4; write three custom Semgrep rules; fuzz P3's HTTP parser.",
+    "deliverable_en": "THREAT_MODEL.md + triaged crashes"
+  },
+  "64": {
+    "study_en": "SEC14: Documentation & Reporting, Attacking Enterprise Networks",
+    "workshop_en": "Run a 48–72-hour exercise on a practice network, with a complete report.",
+    "deliverable_en": "Executive and technical report"
+  },
+  "65": {
+    "study_en": "Review your own checklists",
+    "workshop_en": "Take the practical exam (see ch. 12). Complete P6.",
+    "deliverable_en": "P6 v1.0 · EVALUACION_F5.md"
+  },
+  "66": {
+    "study_en": "P16 · DS22 (advanced chapters, optional)",
+    "workshop_en": "Build a minimal RAG system over public documentation (e.g., CS16) with hybrid search (BM25 + embeddings). Use a reduced workload this week if the week-65 exam runs long.",
+    "deliverable_en": "Start P7: RAG module"
+  },
+  "67": {
+    "study_en": "DS35 · DS36",
+    "workshop_en": "Create a golden dataset of 100 questions; measure retrieval (recall@k, MRR) separately from generation; run regression checks in CI.",
+    "deliverable_en": "Evaluation report + CI job"
+  },
+  "68": {
+    "study_en": "DS31 (2025 and 2026 editions) · P17 · DS36 (red teaming)",
+    "workshop_en": "Test direct and indirect prompt injection against your RAG; defend with privilege separation, output filtering, and allowlists.",
+    "deliverable_en": "Attack → defense → success-rate matrix"
+  },
+  "69": {
+    "study_en": "DS37 (security and authorization) · DS31",
+    "workshop_en": "Build your own MCP server with three tools, least privilege, human confirmation for persistent effects, and auditing.",
+    "deliverable_en": "Agent threat model"
+  },
+  "70": {
+    "study_en": "SW27 (USE method, flame graphs) · SW28",
+    "workshop_en": "Profile P4 and P7; optimize from explicit hypotheses and measure p50/p95/p99.",
+    "deliverable_en": "Before/after report"
+  },
+  "71": {
+    "study_en": "SW14 (replication, partitioning, transactions, consistency) · SW26",
+    "workshop_en": "Write three designs: URL shortener, feed, global rate limiter.",
+    "deliverable_en": "Three design documents"
+  },
+  "72": {
+    "study_en": "SW29 · SW22 chs. 21 (Handling Overload) and 22 (Addressing Cascading Failures)",
+    "workshop_en": "Design a payments system and the fraud platform (foundation for P7).",
+    "deliverable_en": "P7 RFC"
+  },
+  "73": {
+    "study_en": "G06 · P10 or P06",
+    "workshop_en": "Reproduce a quantitative result from a paper (e.g., FGSM from P10 on MNIST).",
+    "deliverable_en": "Reproduction report"
+  },
+  "74": {
+    "study_en": "G05 (One and Two) · G11",
+    "workshop_en": "Publish two technical articles (about P3 and P6); record a 15-minute presentation.",
+    "deliverable_en": "Two posts + video"
+  },
+  "75": {
+    "study_en": "G12 (code-review chapters)",
+    "workshop_en": "Submit two pull requests to a relevant project (OWASP, scikit-learn, etc.), following its contribution guide.",
+    "deliverable_en": "Links to PRs"
+  },
+  "76": {
+    "study_en": "Your own ADRs and RFC",
+    "workshop_en": "Integrate transaction stream → features → scoring → decision; a RAG assistant for analysts; authentication and SLO.",
+    "deliverable_en": "P7 beta"
+  },
+  "77": {
+    "study_en": "SEC05 (level 2 as a checklist) · DS31",
+    "workshop_en": "Run your own red team exercise (web, API, LLM, Kubernetes), load test with k6, and run a game day.",
+    "deliverable_en": "Security report + SLOs met"
+  },
+  "78": {
+    "study_en": "Chs. 17 and 18",
+    "workshop_en": "Give a 30-minute oral defense before two external reviewers; publish the portfolio.",
+    "deliverable_en": "Public portfolio + PLAN_10_ANOS.md"
+  }
+}

@@ -3,14 +3,22 @@ import { redirect } from "next/navigation";
 import Dashboard from "../../components/dashboard";
 import { serverClient, configured } from "../../lib/supabase";
 import { loadCurriculum } from "../../lib/curriculum-server";
+import { cookies } from "next/headers";
 export default async function DashboardPage() {
+  const language =
+    (await cookies()).get("learnflow_lang")?.value === "en" ? "en" : "es";
   if (!configured())
     return (
       <main className="setup">
-        <h1>Connect Supabase to begin</h1>
+        <h1>
+          {language === "en"
+            ? "Connect Supabase to begin"
+            : "Conecta Supabase para empezar"}
+        </h1>
         <p>
-          Add the values in <code>.env.example</code> to your local environment
-          or Vercel project, then run the SQL migration.
+          {language === "en"
+            ? "Add the values in .env.example to your environment or Vercel project, then run the SQL migration."
+            : "Agrega los valores de .env.example al entorno local o al proyecto de Vercel y ejecuta la migración SQL."}
         </p>
       </main>
     );
@@ -23,11 +31,12 @@ export default async function DashboardPage() {
     supabase
       .from("lesson_progress")
       .select("week_number,day_number,completed,status,score,updated_at")
-      .eq("user_id", user.id),
+      .eq("user_id", user.id)
+      .eq("curriculum_version", 2),
     supabase
       .from("profiles")
       .select(
-        "display_name,start_date,tracking_status,tracking_paused_on,paused_days",
+        "display_name,elite_start_date,tracking_status,tracking_paused_on,paused_days",
       )
       .eq("id", user.id)
       .maybeSingle(),
@@ -36,8 +45,16 @@ export default async function DashboardPage() {
   if (curriculumResult.error)
     return (
       <main className="setup" role="alert">
-        <h1>Curriculum unavailable</h1>
-        <p>Run the curriculum migration in Supabase, then refresh this page.</p>
+        <h1>
+          {language === "en"
+            ? "Curriculum unavailable"
+            : "Plan de estudios no disponible"}
+        </h1>
+        <p>
+          {language === "en"
+            ? "Run the curriculum migration in Supabase, then refresh this page."
+            : "Ejecuta la migración del plan en Supabase y actualiza la página."}
+        </p>
       </main>
     );
   return (
@@ -47,6 +64,7 @@ export default async function DashboardPage() {
       progress={progressResult.data || []}
       profile={profileResult.data}
       loadError={Boolean(progressResult.error || profileResult.error)}
+      initialLanguage={language}
     />
   );
 }

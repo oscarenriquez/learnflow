@@ -5,16 +5,10 @@ const source = require("../content/curriculum.json");
 test("database rows reconstruct the complete seeded curriculum", async () => {
   const { assembleCurriculum } = await import("../lib/curriculum.mjs");
   const weeks = assembleCurriculum(
-    source.weeks.map(
-      ({ number, title, project, question, lab, references }) => ({
-        number,
-        title,
-        project,
-        question,
-        lab,
-        reference_codes: references,
-      }),
-    ),
+    source.weeks.map(({ days, reading, references, ...week }) => ({
+      ...week,
+      reference_codes: references,
+    })),
     source.weeks.flatMap((week) =>
       week.days.map((day, index) => ({
         week_number: week.number,
@@ -34,6 +28,11 @@ test("database rows reconstruct the complete seeded curriculum", async () => {
   assert.equal(weeks.length, 78);
   assert.equal(weeks[0].days.length, 7);
   assert.equal(weeks[0].days[0].plan, source.weeks[0].days[0].plan);
+  assert.equal(
+    weeks[0].days[0].evidence_en,
+    source.weeks[0].days[0].evidence_en,
+  );
+  assert.equal(weeks[0].study_en, source.weeks[0].study_en);
   for (const [index, week] of weeks.entries()) {
     assert.deepEqual(
       week.reading,
