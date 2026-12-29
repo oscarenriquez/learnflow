@@ -25,9 +25,9 @@ New account creation is blocked by default in two places: the app hides its sign
 
 ### Supabase SQL Editor migration
 
-The full [`elite_curriculum_migration.sql`](supabase/elite_curriculum_migration.sql) exceeds the SQL Editor's 1 MB request limit. In the **same Supabase project**, run [`01.sql`](supabase/elite_sql_editor/01.sql), [`02.sql`](supabase/elite_sql_editor/02.sql), [`03.sql`](supabase/elite_sql_editor/03.sql), [`04.sql`](supabase/elite_sql_editor/04.sql), [`05.sql`](supabase/elite_sql_editor/05.sql), [`06.sql`](supabase/elite_sql_editor/06.sql), [`07.sql`](supabase/elite_sql_editor/07.sql), then [`08.sql`](supabase/elite_sql_editor/08.sql). Wait for a success result after each part before proceeding. Each file is under 334 KB. Parts 01–07 stage the new content in a private schema; part 08 checks the complete seed and replaces the public curriculum in one transaction. If part 08 fails, the previous public curriculum remains. If part 01 is rerun, it resets staging, so rerun parts 02–08 afterward. Do not run the full file in the SQL Editor; it is retained for tools that can send a larger query body.
+The full [`elite_curriculum_migration.sql`](supabase/elite_curriculum_migration.sql) exceeds the SQL Editor's 1 MB request limit. The editor also rejects any single query longer than 100,000 characters. In the **same Supabase project**, run every file in [`supabase/elite_sql_editor/`](supabase/elite_sql_editor/) in numeric order, **01.sql through 33.sql**, waiting for a success result after each file. Each query is under 75,000 characters. Parts 01–32 stage the new content in a private schema; part 33 checks the complete seed and replaces the public curriculum in one transaction. If part 33 fails, the previous public curriculum remains. If part 01 is rerun, it resets staging, so rerun parts 02–33 afterward. Do not run the full file in the SQL Editor; it is retained for tools that can send a larger query body.
 
-After part 08 succeeds, verify the counts in the SQL Editor:
+After part 33 succeeds, verify the counts in the SQL Editor:
 
 ```sql
 select (select count(*) from public.curriculum_weeks) as weeks,

@@ -179,13 +179,16 @@ TARGET.write_text("\n".join(lines) + "\n")
 
 def write_editor_part(number, statements):
     path = EDITOR_DIR / f"{number:02d}.sql"
-    path.write_text("\n".join(statements) + "\n")
-    # Leave room for JSON encoding overhead in the SQL Editor request.
-    assert path.stat().st_size < 600_000, f"SQL Editor part exceeds safe size: {path}"
+    query = "\n".join(statements) + "\n"
+    # Supabase SQL Editor rejects queries above 100,000 characters.
+    assert len(query) < 80_000, f"SQL Editor query exceeds safe size: {path}"
+    path.write_text(query)
     return path
 
 
 EDITOR_DIR.mkdir(exist_ok=True)
+for old_part in EDITOR_DIR.glob("[0-9][0-9].sql"):
+    old_part.unlink()
 seed = [line for line in lines if line.startswith("insert into public.curriculum_")]
 schema_end = lines.index("-- Delete only shared curriculum rows. Foreign keys to learner progress use week/day numbers, not these rows.")
 schema = lines[4:schema_end]
@@ -208,37 +211,74 @@ prepare += [
     f"create table {STAGING}.{table} (like public.{table} including all);"
     for table in staging_tables
 ]
-prepare += [
-    line.replace("insert into public.", f"insert into {STAGING}.", 1)
-    for line in seed
-    if not line.startswith("insert into public.curriculum_lessons")
-]
-prepare += [
-    f"do $$ begin if (select count(*) from {STAGING}.curriculum_weeks) <> 78 or (select count(*) from {STAGING}.curriculum_resources) <> {len(resources)} or (select count(*) from {STAGING}.curriculum_week_resources) <> {sum(len(week['reading']) for week in weeks)} then raise exception 'Incomplete elite staging setup'; end if; end $$;",
-    "commit;",
-]
-parts = [write_editor_part(1, ["-- Run parts 01-08 in order in the Supabase SQL Editor."] + prepare)]
+resource_lines = [line for line in seed if line.startswith("insert into public.curriculum_resources(")]
+week_lines = [line for line in seed if line.startswith("insert into public.curriculum_weeks(")]
+link_lines = [line for line in seed if line.startswith("insert into public.curriculum_week_resources(")]
 
-for phase in range(6):
-    first, last = phase * 13 + 1, (phase + 1) * 13
-    lesson_lines = [
-        line.replace("insert into public.", f"insert into {STAGING}.", 1)
-        for line in seed
-        if line.startswith("insert into public.curriculum_lessons(")
-        and first <= int(line.split("values (", 1)[1].split(",", 1)[0]) <= last
-    ]
-    assert len(lesson_lines) == 91
-    parts.append(write_editor_part(phase + 2, [
-        f"-- Phase {phase + 1}: weeks {first}-{last}. Run after part {phase + 1:02d}.",
+
+def staged(statements):
+    return [line.replace("insert into public.", f"insert into {STAGING}.", 1) for line in statements]
+
+
+parts = [write_editor_part(1, [
+    "-- Run every numbered part in order in the same Supabase project.",
+    *prepare,
+    *staged(resource_lines),
+    f"do $$ begin if (select count(*) from {STAGING}.curriculum_resources) <> {len(resources)} then raise exception 'Incomplete elite resources'; end if; end $$;",
+    "commit;",
+])]
+for first_week, last_week in ((1, 39), (40, 78)):
+    parts.append(write_editor_part(len(parts) + 1, [
+        f"-- Stage weeks {first_week}-{last_week}.",
+        *base,
+        f"delete from {STAGING}.curriculum_weeks where number between {first_week} and {last_week};",
+        *staged(week_lines[first_week - 1:last_week]),
+        f"do $$ begin if (select count(*) from {STAGING}.curriculum_weeks where number between {first_week} and {last_week}) <> {last_week - first_week + 1} then raise exception 'Incomplete elite weeks {first_week}-{last_week}'; end if; end $$;",
+        "commit;",
+    ]))
+parts.append(write_editor_part(4, [
+    "-- Stage all resource links after the week parts.",
+    *base,
+    f"delete from {STAGING}.curriculum_week_resources;",
+    *staged(link_lines),
+    f"do $$ begin if (select count(*) from {STAGING}.curriculum_week_resources) <> {sum(len(week['reading']) for week in weeks)} then raise exception 'Incomplete elite links'; end if; end $$;",
+    "commit;",
+]))
+
+lessons_by_week = {number: [] for number in range(1, 79)}
+for line in seed:
+    if line.startswith("insert into public.curriculum_lessons("):
+        number = int(line.split("values (", 1)[1].split(",", 1)[0])
+        lessons_by_week[number].append(line)
+assert all(len(group) == 7 for group in lessons_by_week.values())
+
+
+def lesson_part(first, last):
+    lesson_lines = staged(
+        line for week_number in range(first, last + 1)
+        for line in lessons_by_week[week_number]
+    )
+    expected = 7 * (last - first + 1)
+    return [
+        f"-- Stage lessons for weeks {first}-{last}.",
         *base,
         f"delete from {STAGING}.curriculum_lessons where week_number between {first} and {last};",
         *lesson_lines,
-        f"do $$ begin if (select count(*) from {STAGING}.curriculum_lessons where week_number between {first} and {last}) <> 91 then raise exception 'Incomplete elite phase {phase + 1}'; end if; end $$;",
+        f"do $$ begin if (select count(*) from {STAGING}.curriculum_lessons where week_number between {first} and {last}) <> {expected} then raise exception 'Incomplete elite lessons for weeks {first}-{last}'; end if; end $$;",
         "commit;",
-    ]))
+    ]
+
+
+first = 1
+for week_number in range(1, 79):
+    if len("\n".join(lesson_part(first, week_number))) >= 75_000:
+        assert week_number > first, f"One week exceeds SQL Editor limit: {week_number}"
+        parts.append(write_editor_part(len(parts) + 1, lesson_part(first, week_number - 1)))
+        first = week_number
+parts.append(write_editor_part(len(parts) + 1, lesson_part(first, 78)))
 
 finish = [
-    "-- Run only after parts 01-07 succeed. This transaction atomically replaces the public curriculum.",
+    "-- Run only after every preceding part succeeds. This transaction atomically replaces the public curriculum.",
     *base,
     f"lock table {', '.join(f'{STAGING}.{table}' for table in staging_tables)} in share mode;",
     "do $$ begin",
@@ -256,5 +296,5 @@ finish = [
     f"drop schema {STAGING} cascade;",
     "commit;",
 ]
-parts.append(write_editor_part(8, finish))
+parts.append(write_editor_part(len(parts) + 1, finish))
 print(f"{len(weeks)} weeks, {len(resources)} resources -> {TARGET} and {len(parts)} SQL Editor parts")
