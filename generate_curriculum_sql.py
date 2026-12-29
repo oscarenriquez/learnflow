@@ -179,9 +179,19 @@ TARGET.write_text("\n".join(lines) + "\n")
 
 def write_editor_part(number, statements):
     path = EDITOR_DIR / f"{number:02d}.sql"
-    query = "\n".join(statements) + "\n"
-    # Supabase SQL Editor rejects queries above 100,000 characters.
-    assert len(query) < 80_000, f"SQL Editor query exceeds safe size: {path}"
+    body = ["perform set_config('standard_conforming_strings', 'on', true);"]
+    for statement in statements:
+        if statement.startswith("--") or statement in ("begin;", "commit;") or statement.startswith("set local "):
+            continue
+        if not statement.endswith(";"):
+            raise ValueError(f"Incomplete SQL statement in {path}: {statement[:80]}")
+        if "$learnflow_sql$" in statement or "$learnflow_part$" in statement:
+            raise ValueError(f"SQL dollar-quote delimiter collision in {path}")
+        body.append(f"execute $learnflow_sql${statement}$learnflow_sql$;")
+    query = f"-- Run part {number:02d} in numeric order.\ndo $learnflow_part$\nbegin\n" + "\n".join(body) + "\nend $learnflow_part$;\n"
+    # The SQL Editor accepts one statement under 100,000 characters per request.
+    if len(query) >= 80_000:
+        raise ValueError(f"SQL Editor query exceeds safe size: {path}")
     path.write_text(query)
     return path
 
@@ -281,10 +291,10 @@ finish = [
     "-- Run only after every preceding part succeeds. This transaction atomically replaces the public curriculum.",
     *base,
     f"lock table {', '.join(f'{STAGING}.{table}' for table in staging_tables)} in share mode;",
-    "do $$ begin",
-    f"if (select count(*) from {STAGING}.curriculum_weeks) <> 78 or (select count(*) from {STAGING}.curriculum_lessons) <> 546 or (select count(*) from {STAGING}.curriculum_resources) <> {len(resources)} or (select count(*) from {STAGING}.curriculum_week_resources) <> {sum(len(week['reading']) for week in weeks)} then raise exception 'Incomplete elite seed; public curriculum unchanged'; end if;",
-    f"if exists (select 1 from {STAGING}.curriculum_lessons l left join {STAGING}.curriculum_weeks w on w.number = l.week_number where w.number is null) or exists (select 1 from {STAGING}.curriculum_week_resources wr left join {STAGING}.curriculum_weeks w on w.number = wr.week_number left join {STAGING}.curriculum_resources r on r.code = wr.code where w.number is null or r.code is null) then raise exception 'Invalid elite seed references; public curriculum unchanged'; end if;",
-    "end $$;",
+    "do $$ begin "
+    + f"if (select count(*) from {STAGING}.curriculum_weeks) <> 78 or (select count(*) from {STAGING}.curriculum_lessons) <> 546 or (select count(*) from {STAGING}.curriculum_resources) <> {len(resources)} or (select count(*) from {STAGING}.curriculum_week_resources) <> {sum(len(week['reading']) for week in weeks)} then raise exception 'Incomplete elite seed; public curriculum unchanged'; end if; "
+    + f"if exists (select 1 from {STAGING}.curriculum_lessons l left join {STAGING}.curriculum_weeks w on w.number = l.week_number where w.number is null) or exists (select 1 from {STAGING}.curriculum_week_resources wr left join {STAGING}.curriculum_weeks w on w.number = wr.week_number left join {STAGING}.curriculum_resources r on r.code = wr.code where w.number is null or r.code is null) then raise exception 'Invalid elite seed references; public curriculum unchanged'; end if; "
+    + "end $$;",
     "delete from public.curriculum_week_resources;",
     "delete from public.curriculum_lessons;",
     "delete from public.curriculum_weeks;",
