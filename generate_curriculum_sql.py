@@ -7,6 +7,8 @@ from pathlib import Path
 ROOT = Path(__file__).parent
 SOURCE = ROOT / "content" / "curriculum.json"
 TARGET = ROOT / "supabase" / "elite_curriculum_migration.sql"
+EDITOR_DIR = ROOT / "supabase" / "elite_sql_editor"
+STAGING = "learnflow_elite_seed"
 
 
 def literal(value):
@@ -173,4 +175,86 @@ lines.extend(
     ]
 )
 TARGET.write_text("\n".join(lines) + "\n")
-print(f"{len(weeks)} weeks, {len(resources)} resources -> {TARGET}")
+
+
+def write_editor_part(number, statements):
+    path = EDITOR_DIR / f"{number:02d}.sql"
+    path.write_text("\n".join(statements) + "\n")
+    # Leave room for JSON encoding overhead in the SQL Editor request.
+    assert path.stat().st_size < 600_000, f"SQL Editor part exceeds safe size: {path}"
+    return path
+
+
+EDITOR_DIR.mkdir(exist_ok=True)
+seed = [line for line in lines if line.startswith("insert into public.curriculum_")]
+schema_end = lines.index("-- Delete only shared curriculum rows. Foreign keys to learner progress use week/day numbers, not these rows.")
+schema = lines[4:schema_end]
+base = [
+    "begin;",
+    "set local standard_conforming_strings = on;",
+]
+staging_tables = (
+    "curriculum_resources",
+    "curriculum_weeks",
+    "curriculum_lessons",
+    "curriculum_week_resources",
+)
+prepare = base + schema + [
+    f"drop schema if exists {STAGING} cascade;",
+    f"create schema {STAGING};",
+    f"revoke all on schema {STAGING} from public, anon, authenticated;",
+]
+prepare += [
+    f"create table {STAGING}.{table} (like public.{table} including all);"
+    for table in staging_tables
+]
+prepare += [
+    line.replace("insert into public.", f"insert into {STAGING}.", 1)
+    for line in seed
+    if not line.startswith("insert into public.curriculum_lessons")
+]
+prepare += [
+    f"do $$ begin if (select count(*) from {STAGING}.curriculum_weeks) <> 78 or (select count(*) from {STAGING}.curriculum_resources) <> {len(resources)} or (select count(*) from {STAGING}.curriculum_week_resources) <> {sum(len(week['reading']) for week in weeks)} then raise exception 'Incomplete elite staging setup'; end if; end $$;",
+    "commit;",
+]
+parts = [write_editor_part(1, ["-- Run parts 01-08 in order in the Supabase SQL Editor."] + prepare)]
+
+for phase in range(6):
+    first, last = phase * 13 + 1, (phase + 1) * 13
+    lesson_lines = [
+        line.replace("insert into public.", f"insert into {STAGING}.", 1)
+        for line in seed
+        if line.startswith("insert into public.curriculum_lessons(")
+        and first <= int(line.split("values (", 1)[1].split(",", 1)[0]) <= last
+    ]
+    assert len(lesson_lines) == 91
+    parts.append(write_editor_part(phase + 2, [
+        f"-- Phase {phase + 1}: weeks {first}-{last}. Run after part {phase + 1:02d}.",
+        *base,
+        f"delete from {STAGING}.curriculum_lessons where week_number between {first} and {last};",
+        *lesson_lines,
+        f"do $$ begin if (select count(*) from {STAGING}.curriculum_lessons where week_number between {first} and {last}) <> 91 then raise exception 'Incomplete elite phase {phase + 1}'; end if; end $$;",
+        "commit;",
+    ]))
+
+finish = [
+    "-- Run only after parts 01-07 succeed. This transaction atomically replaces the public curriculum.",
+    *base,
+    f"lock table {', '.join(f'{STAGING}.{table}' for table in staging_tables)} in share mode;",
+    "do $$ begin",
+    f"if (select count(*) from {STAGING}.curriculum_weeks) <> 78 or (select count(*) from {STAGING}.curriculum_lessons) <> 546 or (select count(*) from {STAGING}.curriculum_resources) <> {len(resources)} or (select count(*) from {STAGING}.curriculum_week_resources) <> {sum(len(week['reading']) for week in weeks)} then raise exception 'Incomplete elite seed; public curriculum unchanged'; end if;",
+    f"if exists (select 1 from {STAGING}.curriculum_lessons l left join {STAGING}.curriculum_weeks w on w.number = l.week_number where w.number is null) or exists (select 1 from {STAGING}.curriculum_week_resources wr left join {STAGING}.curriculum_weeks w on w.number = wr.week_number left join {STAGING}.curriculum_resources r on r.code = wr.code where w.number is null or r.code is null) then raise exception 'Invalid elite seed references; public curriculum unchanged'; end if;",
+    "end $$;",
+    "delete from public.curriculum_week_resources;",
+    "delete from public.curriculum_lessons;",
+    "delete from public.curriculum_weeks;",
+    "delete from public.curriculum_resources;",
+    f"insert into public.curriculum_resources(code,title,description,url,kind,cost) select code,title,description,url,kind,cost from {STAGING}.curriculum_resources;",
+    f"insert into public.curriculum_weeks(number,title,project,question,lab,reference_codes,phase,phase_title,phase_title_en,project_en,study,workshop,deliverable,title_en,study_en,workshop_en,deliverable_en) select number,title,project,question,lab,reference_codes,phase,phase_title,phase_title_en,project_en,study,workshop,deliverable,title_en,study_en,workshop_en,deliverable_en from {STAGING}.curriculum_weeks;",
+    f"insert into public.curriculum_lessons(week_number,day_number,day,plan,evidence,evidence_en,steps) select week_number,day_number,day,plan,evidence,evidence_en,steps from {STAGING}.curriculum_lessons;",
+    f"insert into public.curriculum_week_resources(week_number,code,position) select week_number,code,position from {STAGING}.curriculum_week_resources;",
+    f"drop schema {STAGING} cascade;",
+    "commit;",
+]
+parts.append(write_editor_part(8, finish))
+print(f"{len(weeks)} weeks, {len(resources)} resources -> {TARGET} and {len(parts)} SQL Editor parts")
