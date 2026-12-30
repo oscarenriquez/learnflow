@@ -55,7 +55,9 @@ export default async function WeekPage({ params }) {
       userId={user.id}
       initialProgress={progressResult.data || []}
       trackingStatus={profileResult.data?.tracking_status || "active"}
-      loadError={Boolean(progressResult.error || profileResult.error)}
+      loadError={Boolean(
+        progressResult.error || profileResult.error || !profileResult.data,
+      )}
       initialLanguage={language}
     />
   );

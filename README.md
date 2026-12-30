@@ -4,7 +4,7 @@ An 18-month, 78-week software, security, and data science learning track for Neu
 
 ## Run locally
 
-1. Create a Supabase project and run [`supabase/schema.sql`](supabase/schema.sql), then [`supabase/lesson_pause_migration.sql`](supabase/lesson_pause_migration.sql). For the elite curriculum, use the SQL Editor sequence below. For an existing LearnFlow project, check that the base and lesson pause migrations are already present before running the elite sequence. It retains previous learner progress as revision 1; the new track starts at revision 2 with its own optional start date.
+1. Create a Supabase project and run [`supabase/schema.sql`](supabase/schema.sql), then [`supabase/lesson_pause_migration.sql`](supabase/lesson_pause_migration.sql) and [`supabase/profile_backfill_migration.sql`](supabase/profile_backfill_migration.sql). The backfill creates profile rows for Auth accounts that existed before the signup trigger; it is safe to rerun. For the elite curriculum, use the SQL Editor sequence below. For an existing LearnFlow project, check that the base and lesson pause migrations are already present before running the backfill and elite sequence. It retains previous learner progress as revision 1; the new track starts at revision 2 with its own optional start date.
 2. Copy `.env.example` to `.env.local` and set the project URL and publishable key from Supabase. These are public client credentials; never put a service-role key in `NEXT_PUBLIC_*`. Keep `ALLOW_SIGNUPS=false` unless registration is intentionally opened.
 3. Run `npm install` and `npm run dev`.
 4. Open `http://localhost:3000` and sign in with an existing account. For a new project, provision the first account using the temporary registration procedure below.
