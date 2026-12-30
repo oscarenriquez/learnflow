@@ -63,7 +63,9 @@ export default async function DashboardPage() {
       weeks={curriculumResult.weeks}
       progress={progressResult.data || []}
       profile={profileResult.data}
-      loadError={Boolean(progressResult.error || profileResult.error)}
+      loadError={Boolean(
+        progressResult.error || profileResult.error || !profileResult.data,
+      )}
       initialLanguage={language}
     />
   );
